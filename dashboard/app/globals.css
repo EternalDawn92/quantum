@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+/*
+ * Quantum Vault — design tokens
+ * Direction: "the vault in points of light". A night-blue product lit by a
+ * five-colour spectrum (taken from the 3D hero). Reading surfaces stay calm:
+ * soft white text on deep panels, with colour reserved for verdicts and the
+ * spectrum used only as light (hairlines, glows, the critical path).
+ * Token names are kept from the light theme so every page re-themes at once.
+ */
+@theme {
+  --color-paper: #05071a;      /* night: page background */
+  --color-sheet: #0c1030;      /* raised reading panels */
+  --color-ink: #f2f4ff;        /* primary text */
+  --color-ink-2: #bcc3e0;      /* body text */
+  --color-ink-3: #8a92b8;      /* captions */
+  --color-rule: #262d58;       /* hairlines */
+  --color-rule-2: #171d42;
+  --color-prussian: #a59bff;   /* links, accents */
+  --color-prussian-2: #cdc6ff;
+  --color-breaks: #ff6b7f;
+  --color-breaks-wash: #3a1330;
+  --color-weak: #ffbe45;
+  --color-weak-wash: #33240e;
+  --color-safe: #3ee8b0;
+  --color-safe-wash: #0c3029;
+
+  /* The spectrum */
+  --color-q-indigo: #3d5afe;
+  --color-q-violet: #8c52ff;
+  --color-q-magenta: #ff3d7f;
+  --color-q-amber: #ffb627;
+  --color-q-teal: #00d6c8;
+
+  --font-sans: var(--font-familjen), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-martian), ui-monospace, monospace;
+
+  --animate-rise: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-draw: draw 0.7s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+html { background: var(--color-paper); }
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: #8c52ff; color: #fff; }
+
+:focus-visible {
+  outline: 2px solid var(--color-prussian);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Component classes sit in the components layer so utilities (h-14, bg-*) can override them. */
+@layer components {
+/* Algorithm identifiers are literal code: the only place mono is used. */
+.algo {
+  font-family: var(--font-mono);
+  font-variation-settings: "wdth" 87.5;
+  letter-spacing: -0.01em;
+}
+
+/* Underline that "draws" under a token to show its verdict. */
+.verdict-line {
+  transform-origin: left;
+  animation: var(--animate-draw);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding: 0 1.25rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  border-radius: 6px;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.btn-primary { background: #fff; color: #070a1f; }
+.btn-primary:hover { background: #e3e6ff; }
+.btn-primary:disabled { background: #6d7396; color: #1a1f3d; cursor: progress; }
+.btn-quiet { color: var(--color-ink); border: 1px solid var(--color-rule); background: rgba(255, 255, 255, 0.04); }
+.btn-quiet:hover { border-color: var(--color-ink-3); background: rgba(255, 255, 255, 0.07); }
+
+.field {
+  height: 3rem;
+  width: 100%;
+  padding: 0 1rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  font-size: 1rem;
+  color: var(--color-ink);
+}
+.field::placeholder { color: var(--color-ink-3); }
+.field:focus { outline: none; border-color: var(--color-prussian); box-shadow: 0 0 0 3px rgba(140, 82, 255, 0.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Arabic: its own face, no negative tracking (it breaks joined letters), room for diacritics. */
+html[lang="ar"] body { font-family: var(--font-arabic), var(--font-familjen), sans-serif; }
+html[lang="ar"] :where(h1, h2, h3, p, li, a, button, span, th, td, label, figcaption):not(.algo) { letter-spacing: 0 !important; }
+html[lang="ar"] :where(h1, h2) { line-height: 1.3 !important; }
+html[lang="ar"] .algo { direction: ltr; unicode-bidi: isolate; text-align: right; }
+html[lang="ar"] input.algo { text-align: left; }
+[dir="rtl"] .verdict-line { transform-origin: right; }
+
+/* Hidden until the Arabic copy has rendered (see LANG_BOOT). */
+html.lang-pending body { visibility: hidden; }
+
+/* A hairline of the spectrum, used to crown key panels. */
+.spectrum-line {
+  background: linear-gradient(90deg, var(--color-q-indigo), var(--color-q-violet), var(--color-q-magenta), var(--color-q-amber), var(--color-q-teal));
+}

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The lock breaks</title>
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75,400&family=Familjen+Grotesk:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=block" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; }
+  body { width: 1200px; height: 1500px; overflow: hidden; background: #060918; }
+  canvas { display: block; }
+  .url { position: absolute; left: 0; right: 0; bottom: 54px; text-align: center; font-family: 'Martian Mono', monospace;
+         font-variation-settings: "wdth" 75; font-size: 21px; letter-spacing: .08em; color: rgba(225, 230, 255, .62); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+/*
+ * "The lock breaks" — generative poster.
+ * A padlock sampled as a lattice of points; a fracture line throws the
+ * points near it outward. Deterministic (seeded) so re-renders match.
+ */
+const W = 1200, H = 1500, DPR = 2;
+const cv = document.getElementById('c');
+cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+const g = cv.getContext('2d'); g.scale(DPR, DPR);
+
+let seed = 20301;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+// Palette: indigo → violet → magenta → amber → teal
+const STOPS = [[0, [61, 90, 254]], [.25, [140, 82, 255]], [.5, [255, 61, 127]], [.72, [255, 182, 39]], [1, [0, 214, 200]]];
+function pal(t) {
+  t = Math.min(1, Math.max(0, t));
+  for (let i = 1; i < STOPS.length; i++) if (t <= STOPS[i][0]) {
+    const [a, ca] = STOPS[i - 1], [b, cb] = STOPS[i], k = (t - a) / (b - a);
+    return ca.map((c, j) => Math.round(c + (cb[j] - c) * k));
+  }
+  return STOPS[STOPS.length - 1][1];
+}
+const field = (x, y) => 0.5 + 0.22 * Math.sin(x * 0.0062 + y * 0.0021) + 0.2 * Math.sin(y * 0.0074 - x * 0.0035 + 1.7) + 0.08 * Math.sin((x + y) * 0.019);
+
+// ---- Background
+const bg = g.createLinearGradient(0, 0, 0, H);
+bg.addColorStop(0, '#05071a'); bg.addColorStop(.55, '#0b0b2b'); bg.addColorStop(1, '#14062a');
+g.fillStyle = bg; g.fillRect(0, 0, W, H);
+function glow(x, y, r, rgb, a) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+}
+glow(600, 820, 720, '90,70,255', .30);
+glow(760, 760, 420, '255,61,127', .18);
+glow(420, 1080, 380, '0,214,200', .12);
+
+// faint star dust
+for (let i = 0; i < 900; i++) {
+  const x = rnd() * W, y = rnd() * H, a = rnd() * .35;
+  g.fillStyle = `rgba(200,210,255,${a})`; g.fillRect(x, y, 1.1, 1.1);
+}
+
+// ---- Lock geometry (drawn shifted down to leave room for the headline)
+g.save(); g.translate(600, 900); g.scale(0.9, 0.9); g.translate(-600, -830);
+const CX = 600, BODY = { x: 330, y: 700, w: 540, h: 500, r: 56 };
+const SH = { cx: 600, cy: 700, R: 215, t: 78 };       // shackle arc
+function inRoundRect(x, y, b) {
+  if (x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h) return false;
+  const rx = Math.max(b.x + b.r - x, 0, x - (b.x + b.w - b.r));
+  const ry = Math.max(b.y + b.r - y, 0, y - (b.y + b.h - b.r));
+  return rx * rx + ry * ry <= b.r * b.r;
+}
+function inShackle(x, y) {
+  const dx = x - SH.cx, dy = y - SH.cy, d = Math.hypot(dx, dy);
+  if (y <= SH.cy) return d >= SH.R - SH.t / 2 && d <= SH.R + SH.t / 2;
+  // legs into the body
+  const legL = Math.abs(x - (SH.cx - SH.R)) <= SH.t / 2, legR = Math.abs(x - (SH.cx + SH.R)) <= SH.t / 2;
+  return (legL || legR) && y <= BODY.y + 30;
+}
+// keyhole (negative space)
+function inKeyhole(x, y) {
+  return Math.hypot(x - CX, y - 905) < 44 || (Math.abs(x - CX) < 20 && y > 905 && y < 1030);
+}
+
+// ---- Fracture polyline (top-right of shackle → bottom-left of body)
+const BASE = [[835, 455], [770, 560], [800, 640], [705, 735], [742, 812], [628, 905], [655, 985], [548, 1070], [575, 1135], [470, 1230]];
+const crack = [];
+for (let i = 1; i < BASE.length; i++) {
+  const [ax, ay] = BASE[i - 1], [bx, by] = BASE[i];
+  for (let k = 0; k < 5; k++) {
+    const t = k / 5, j = k === 0 ? 0 : 9;
+    crack.push([ax + (bx - ax) * t + gauss() * j, ay + (by - ay) * t + gauss() * j]);
+  }
+}
+crack.push(BASE[BASE.length - 1]);
+// Overall fracture normal: points to the right-hand half.
+const FN = (() => { const dx = 470 - 835, dy = 1230 - 455, L = Math.hypot(dx, dy); return [dy / L, -dx / L]; })();
+// Which half a point belongs to: left or right of the crack at the point's height.
+function crackXAt(y) {
+  if (y <= crack[0][1]) return crack[0][0];
+  for (let i = 1; i < crack.length; i++) {
+    const [ax, ay] = crack[i - 1], [bx, by] = crack[i];
+    if (y <= by && by !== ay) return ax + (bx - ax) * (y - ay) / (by - ay);
+  }
+  return crack[crack.length - 1][0];
+}
+// Rigid motion for each half: drift apart and twist slightly.
+function moveHalf(x, y, side) {
+  const a = side * 0.06, cx = 600, cy = 860;
+  const rx = Math.cos(a) * (x - cx) - Math.sin(a) * (y - cy) + cx;
+  const ry = Math.sin(a) * (x - cx) + Math.cos(a) * (y - cy) + cy;
+  return [rx + side * 62, ry - side * 22];
+}
+function crackInfo(x, y) {
+  let best = { d: 1e9, nx: 0, ny: 0, t: 0 };
+  let acc = 0, total = 0;
+  for (let i = 1; i < crack.length; i++) total += Math.hypot(crack[i][0] - crack[i - 1][0], crack[i][1] - crack[i - 1][1]);
+  for (let i = 1; i < crack.length; i++) {
+    const [ax, ay] = crack[i - 1], [bx, by] = crack[i];
+    const vx = bx - ax, vy = by - ay, L = Math.hypot(vx, vy);
+    let k = ((x - ax) * vx + (y - ay) * vy) / (L * L); k = Math.max(0, Math.min(1, k));
+    const px = ax + vx * k, py = ay + vy * k, d = Math.hypot(x - px, y - py);
+    if (d < best.d) {
+      // normal pointing toward the point's side
+      let nx = -vy / L, ny = vx / L; if ((x - px) * nx + (y - py) * ny < 0) { nx = -nx; ny = -ny; }
+      best = { d, nx, ny, t: (acc + L * k) / total };
+    }
+    acc += L;
+  }
+  return best;
+}
+
+// ---- Sample lattice points
+const pts = [];
+const STEP = 8.5;
+for (let y = 380; y < 1320; y += STEP) {
+  for (let x = 250; x < 950; x += STEP) {
+    const ox = x + (Math.floor(y / STEP) % 2) * STEP / 2;     // offset rows → triangular lattice
+    if (!(inRoundRect(ox, y, BODY) || inShackle(ox, y)) || inKeyhole(ox, y)) continue;
+    pts.push([ox, y]);
+  }
+}
+
+// ---- Draw: intact lattice first, then flying shards on top with additive glow
+const flying = [];
+for (const [x0, y0] of pts) {
+  const c = crackInfo(x0, y0);
+  const side = x0 > crackXAt(y0) ? 1 : -1;
+  const [x, y] = moveHalf(x0, y0, side);
+  const near = Math.exp(-c.d / 30);                    // 1 at the crack, → 0 away
+  const col = pal(field(x, y) + (rnd() - .5) * .08);
+  if (near > .3 && rnd() < near * 0.85) {
+    const burst = (30 + 330 * Math.pow(rnd(), 2.2)) * near;
+    const along = gauss() * 40 * near;
+    flying.push({
+      x: x + c.nx * burst + along * c.ny + gauss() * 6,
+      y: y + c.ny * burst - along * c.nx + gauss() * 6,
+      r: 1.2 + rnd() * 3.4 * near, col, a: .55 + .45 * rnd(), near, ox: x, oy: y,
+    });
+  } else {
+    const r = 2.05 + .5 * Math.sin(x * .05) * Math.sin(y * .05);
+    g.fillStyle = `rgba(${col},${.92 - near * .5})`;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+}
+
+// crack seam: bright hairline
+g.save();
+g.globalCompositeOperation = 'lighter';
+g.lineJoin = 'round'; g.lineCap = 'round';
+
+
+// motion trails + shards
+for (const p of flying) {
+  const tr = g.createLinearGradient(p.ox, p.oy, p.x, p.y);
+  tr.addColorStop(0, `rgba(${p.col},0)`); tr.addColorStop(1, `rgba(${p.col},${.16 * p.a})`);
+  g.strokeStyle = tr; g.lineWidth = Math.max(.6, p.r * .55);
+  g.beginPath(); g.moveTo(p.ox, p.oy); g.lineTo(p.x, p.y); g.stroke();
+}
+for (const p of flying) {
+  g.shadowColor = `rgba(${p.col},.95)`; g.shadowBlur = 10 + 14 * p.near;
+  g.fillStyle = `rgba(${p.col},${p.a})`;
+  g.save(); g.translate(p.x, p.y); g.rotate(rnd() * Math.PI);
+  const s = p.r * 1.5;
+  if (rnd() < .55) { g.beginPath(); g.moveTo(0, -s); g.lineTo(s * .9, s * .7); g.lineTo(-s * .8, s * .6); g.closePath(); g.fill(); }
+  else { g.beginPath(); g.arc(0, 0, p.r, 0, Math.PI * 2); g.fill(); }
+  g.restore();
+}
+g.restore();
+
+// far debris drifting up-right
+g.save(); g.globalCompositeOperation = 'lighter';
+for (let i = 0; i < 140; i++) {
+  const t = rnd(), base = crack[Math.floor(t * (crack.length - 1))];
+  const d = 120 + 520 * Math.pow(rnd(), 1.3), ang = -0.55 + gauss() * .55;
+  const x = base[0] + Math.cos(ang) * d * (rnd() < .5 ? 1 : -1), y = base[1] + Math.sin(ang) * d * .8;
+  const col = pal(field(x, y));
+  g.shadowColor = `rgba(${col},.9)`; g.shadowBlur = 8;
+  g.fillStyle = `rgba(${col},${.25 + .5 * rnd()})`;
+  g.beginPath(); g.arc(x, y, .6 + rnd() * 1.8, 0, Math.PI * 2); g.fill();
+}
+g.restore();
+g.restore();
+
+// ---- Words: a kicker, the headline, the address. ?lang=ar for Arabic.
+const AR = new URLSearchParams(location.search).get('lang') === 'ar';
+const COPY = AR
+  ? { kicker: 'التشفير ما بعد الكمّي', lines: ['تُجمع الآن.', 'وتُفكّ لاحقًا.'], head: '"IBM Plex Sans Arabic"', size: 112, weight: 700, lh: 132 }
+  : { kicker: 'Post-quantum cryptography', lines: ['Harvest now.', 'Decrypt later.'], head: '"Familjen Grotesk"', size: 118, weight: 700, lh: 116 };
+Promise.all([
+  document.fonts.load(`${COPY.weight} ${COPY.size}px ${COPY.head}`),
+  document.fonts.load('400 22px "Martian Mono"'),
+  document.fonts.load('600 26px "IBM Plex Sans Arabic"'),
+]).then(() => {
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  if (AR) g.direction = 'rtl';
+  // kicker
+  g.font = AR ? '600 36px "IBM Plex Sans Arabic"' : '400 23px "Martian Mono", monospace';
+  g.fillStyle = 'rgba(190,200,255,.72)';
+  if (!AR && 'letterSpacing' in g) g.letterSpacing = '3px';
+  g.fillText(COPY.kicker, W / 2, 150);
+  if ('letterSpacing' in g) g.letterSpacing = '0px';
+  // headline, with a soft spectrum glow behind it
+  g.font = `${COPY.weight} ${COPY.size}px ${COPY.head}, sans-serif`;
+  COPY.lines.forEach((line, i) => {
+    const y = 270 + i * COPY.lh;
+    g.save();
+    g.shadowColor = 'rgba(140,82,255,.55)'; g.shadowBlur = 40;
+    const grad = g.createLinearGradient(W / 2 - 420, 0, W / 2 + 420, 0);
+    grad.addColorStop(0, '#ffffff'); grad.addColorStop(1, i ? '#ffd6ea' : '#e4e6ff');
+    g.fillStyle = grad;
+    g.fillText(line, W / 2, y);
+    g.restore();
+  });
+  // address
+  g.font = '400 21px "Martian Mono", monospace';
+  g.direction = 'ltr';
+  g.fillStyle = 'rgba(225,230,255,.62)';
+  g.fillText('qv.deltasense.net', W / 2, H - 54);
+  document.title = 'ready';
+});
+</script>
+</body>
+</html>

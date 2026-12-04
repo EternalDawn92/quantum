@@ -1,0 +1,25 @@
+.env
+.env.local
+.env.*.local
+firebase-credentials.json
+github-actions-key.json
+outputs/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Dashboard Next.js app
+dashboard/.env.local
+dashboard/node_modules/
+dashboard/.next/
+
+# Private notes (kept locally, never published)
+CLAUDE.md
+PROJECT_BRIEF.md
+docs/sprint1_prompt.md
