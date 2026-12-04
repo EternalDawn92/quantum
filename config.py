@@ -139,3 +139,13 @@ LOG_LEVEL  = logging.INFO
 LOG_FORMAT = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 
 logging.basicConfig(level=LOG_LEVEL, format=LOG_FORMAT)
+
+# ── Admin access (GET /admin/scans) ────────────────────────────────────────────
+# An account is an admin when its UID is listed in ADMIN_UIDS, or when its email
+# is listed in ADMIN_EMAILS AND Firebase reports that email as verified.
+ADMIN_EMAILS = {
+    e.strip().lower()
+    for e in os.getenv("ADMIN_EMAILS", "khalid@deltasense.net").split(",")
+    if e.strip()
+}
+ADMIN_UIDS = {u.strip() for u in os.getenv("ADMIN_UIDS", "").split(",") if u.strip()}

@@ -276,3 +276,33 @@ def delete_scan(scan_id: str, user_id: str) -> bool:
     doc_ref.delete()
     logger.info("Deleted scan %s for user %s", scan_id, user_id)
     return True
+
+
+def list_all_scans(limit: int = 1000) -> list[dict[str, Any]]:
+    """Return the most recent scans across all users, for the admin view.
+
+    Heavy fields (``findings``, ``playbook``) are dropped.
+
+    Args:
+        limit: Maximum number of scans to return, newest first.
+
+    Returns:
+        List of scan metadata dicts, each with ``scan_id`` set.
+    """
+    db = get_firestore()
+    docs = (
+        db.collection(_COLLECTION)
+        .order_by("scan_time", direction=Query.DESCENDING)
+        .limit(limit)
+        .stream()
+    )
+    keep = ("target", "scan_time", "risk_score", "finding_count",
+            "critical_count", "high_count", "user_id", "scan_hash")
+    results: list[dict[str, Any]] = []
+    for doc in docs:
+        data = doc.to_dict() or {}
+        row = {k: data.get(k) for k in keep}
+        row["scan_id"] = doc.id
+        results.append(row)
+    logger.info("list_all_scans: %d scans returned", len(results))
+    return results

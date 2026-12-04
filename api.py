@@ -41,8 +41,8 @@ from pydantic import BaseModel, Field
 import config
 from audit import generate_report, run_audit
 from playbooks.generator import generate_playbook
-from db.scans import delete_scan, get_scan, get_scan_by_hash, get_scans, save_scan, update_scan_report
-from firebase_client import verify_token
+from db.scans import delete_scan, get_scan, get_scan_by_hash, get_scans, list_all_scans, save_scan, update_scan_report
+from firebase_client import describe_users, verify_token
 from storage_client import get_report_content, get_signed_report_url, upload_report
 from utils.scan_guard import SCAN_SLOTS, client_ip, enforce_quota, validate_target
 
@@ -474,6 +474,48 @@ def _run_scan(request: ScanRequest, target: str, user: dict) -> JSONResponse:
             )
 
     return JSONResponse(content=normalised)
+
+
+def _require_admin(user: dict = Depends(_get_current_user)) -> dict:
+    """FastAPI dependency: allow only configured admin accounts.
+
+    An account is an admin when its UID is in ``config.ADMIN_UIDS``, or its
+    email is in ``config.ADMIN_EMAILS`` and Firebase marks it verified. The
+    403 detail tells the page which case applies: ``verify_email`` (right
+    email, not yet verified) or ``not_admin``.
+    """
+    uid = user.get("uid", "")
+    email = (user.get("email") or "").lower()
+    if uid in config.ADMIN_UIDS:
+        return user
+    if email in config.ADMIN_EMAILS:
+        if user.get("email_verified") or config.DEV_MODE:
+            return user
+        raise HTTPException(status_code=403, detail="verify_email")
+    raise HTTPException(status_code=403, detail="not_admin")
+
+
+@app.get("/admin/scans", summary="All scans across users (admin only)", tags=["Admin"])
+def admin_scans(limit: int = 1000, admin: dict = Depends(_require_admin)) -> JSONResponse:
+    """Return recent scans from every user with who ran them (email or guest).
+
+    Args:
+        limit: Maximum scans to return, newest first (1-5000).
+        admin: Verified admin token, injected by :func:`_require_admin`.
+
+    Returns:
+        JSON body ``{"scans": [...]}``; each scan carries ``email`` (None for
+        guests) and ``guest``. The ``user_id`` field is not returned.
+    """
+    limit = max(1, min(limit, 5000))
+    scans = list_all_scans(limit)
+    people = describe_users([s.get("user_id") or "" for s in scans])
+    for s in scans:
+        who = people.get(s.pop("user_id", "") or "", {"email": None, "guest": True})
+        s["email"] = who["email"]
+        s["guest"] = who["guest"]
+    logger.info("GET /admin/scans  admin=%s  count=%d", admin.get("uid"), len(scans))
+    return JSONResponse(content={"scans": scans})
 
 
 @app.get(

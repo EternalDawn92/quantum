@@ -39,7 +39,8 @@ export default function LoginPage() {
     try {
       if (mode === 'login') await signIn(email, password);
       else await signUp(email, password);
-      router.push('/dashboard');
+      const next = new URLSearchParams(window.location.search).get('next') ?? '';
+      router.push(next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard');
     } catch (err: unknown) {
       const code = (err as { code?: string }).code ?? '';
       setError(L.errors[code] ?? L.errors.default);

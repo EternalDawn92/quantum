@@ -128,6 +128,7 @@ export default function ScanBox({
           <span className="text-ink-3">{s.idle}</span>
         )}
       </p>
+      <p className="mt-1 max-w-[40rem] text-[0.8125rem] leading-snug text-ink-3">{s.privacy}</p>
     </form>
   );
 }

@@ -127,3 +127,32 @@ def verify_token(token: str) -> dict:
             status_code=401,
             detail="Invalid or expired authentication token",
         ) from exc
+
+
+def describe_users(uids: list[str]) -> dict[str, dict]:
+    """Look up Firebase Auth accounts for the admin view.
+
+    Args:
+        uids: Firebase UIDs (duplicates are fine).
+
+    Returns:
+        Mapping of uid to ``{"email": str | None, "guest": bool}``. A uid that
+        no longer exists maps to ``{"email": None, "guest": True}``.
+    """
+    from firebase_admin import auth as fb_auth
+
+    unique = list(dict.fromkeys(u for u in uids if u))
+    out: dict[str, dict] = {u: {"email": None, "guest": True} for u in unique}
+    if config.DEV_MODE or not unique:
+        return out
+    app = _get_app()
+    for i in range(0, len(unique), 100):
+        batch = [fb_auth.UidIdentifier(u) for u in unique[i:i + 100]]
+        try:
+            result = fb_auth.get_users(batch, app=app)
+        except Exception as exc:  # noqa: BLE001 - admin view degrades to "unknown"
+            logger.warning("describe_users failed: %s", exc)
+            continue
+        for rec in result.users:
+            out[rec.uid] = {"email": rec.email, "guest": not rec.provider_data}
+    return out

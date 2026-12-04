@@ -128,3 +128,20 @@ export const verifyReport = (hash: string): Promise<VerifyResponse> =>
       }
       throw err;
     });
+
+export interface AdminScan {
+  scan_id: string;
+  target: string;
+  scan_time: string;
+  risk_score: number;
+  finding_count: number;
+  critical_count: number;
+  high_count?: number;
+  scan_hash?: string;
+  email: string | null;
+  guest: boolean;
+}
+
+/** Every user's scans, newest first. Admin accounts only (403 otherwise). */
+export const getAdminScans = (limit = 1000): Promise<AdminScan[]> =>
+  api.get<{ scans: AdminScan[] }>('/admin/scans', { params: { limit } }).then((r) => r.data.scans);
