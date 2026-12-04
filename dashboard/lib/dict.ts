@@ -133,11 +133,10 @@ const en = {
 
   founder: {
     title: 'Built by an entrepreneur, not a cryptographer.',
-    p1: (name: string, city: string) =>
-      `I’m ${name}, founder of DeltaSense in ${city}. I kept reading that every organisation will have to replace its encryption before quantum computers arrive, yet I couldn’t find a simple way for anyone to check where they stand today.`,
+    p1: (name: string) =>
+      `I’m ${name}, founder of DeltaSense. I kept reading that every organisation will have to replace its encryption before quantum computers arrive, yet I couldn’t find a simple way for anyone to check where they stand today.`,
     p2: 'So I studied the NIST standards, mapped them to the controls security teams answer to, and built this working MVP to test the idea in public. If you are building in post-quantum security and want a co-founder who finds the gap and ships, I’d like to talk.',
     name: 'Khalid Majd',
-    city: 'Dammam',
     linkedin: 'Message me on LinkedIn',
     email: (e: string) => `Email ${e}`,
     github: 'Read the source on GitHub',
@@ -162,7 +161,7 @@ const en = {
   },
 
   footer: {
-    built: (name: string, city: string) => `Built in ${city} by ${name}, founder of`,
+    built: (name: string) => `Built by ${name}, founder of`,
     notAffiliated: 'Not affiliated with SAMA or NCA.',
     modelA: 'Vault door model by',
     modelB: ', CC BY 4.0.',
@@ -339,11 +338,10 @@ const ar: Dict = {
 
   founder: {
     title: 'بناه رائد أعمال، ليس خبير تشفير.',
-    p1: (name: string, city: string) =>
-      `أنا ${name}، مؤسس DeltaSense في ${city}. ظللت أقرأ أن كل جهة ستضطر إلى استبدال تشفيرها قبل وصول الحواسيب الكمّية، ومع ذلك لم أجد طريقة بسيطة تتيح لأي أحد أن يعرف أين يقف اليوم.`,
+    p1: (name: string) =>
+      `أنا ${name}، مؤسس DeltaSense. ظللت أقرأ أن كل جهة ستضطر إلى استبدال تشفيرها قبل وصول الحواسيب الكمّية، ومع ذلك لم أجد طريقة بسيطة تتيح لأي أحد أن يعرف أين يقف اليوم.`,
     p2: 'فدرستُ معايير NIST، وربطتها بالضوابط التي تلتزم بها فرق الأمن، وبنيت هذا النموذج الأولي العامل لأختبر الفكرة علنًا. إن كنت تعمل في الأمن ما بعد الكمّي وتبحث عن شريك مؤسس يكتشف الفجوة وينفّذ، يسعدني أن نتحدث.',
     name: 'خالد مجد',
-    city: 'الدمام',
     linkedin: 'راسلني على LinkedIn',
     email: () => 'راسلني عبر البريد',
     github: 'اطّلع على الكود في GitHub',
@@ -368,7 +366,7 @@ const ar: Dict = {
   },
 
   footer: {
-    built: (name: string, city: string) => `بُني في ${city} على يد ${name}، مؤسس`,
+    built: (name: string) => `بناه ${name}، مؤسس`,
     notAffiliated: 'لا ارتباط له بساما أو الهيئة الوطنية للأمن السيبراني.',
     modelA: 'نموذج باب الخزنة من',
     modelB: '، برخصة CC BY 4.0.',

@@ -308,7 +308,7 @@ function Founder() {
           <div className="max-w-[40rem]">
             <h2 id="founder-title" className={H2}>{f.title}</h2>
             <div className={`mt-6 space-y-4 ${BODY}`}>
-              <p>{f.p1(f.name, f.city)}</p>
+              <p>{f.p1(f.name)}</p>
               <p>{f.p2}</p>
             </div>
           </div>
@@ -363,7 +363,7 @@ function Footer() {
     <footer className="border-t border-rule">
       <div className={`${WRAP} flex flex-col gap-4 py-9 text-[0.875rem] leading-relaxed text-ink-3 sm:flex-row sm:items-center sm:justify-between`}>
         <p>
-          {f.built(t.founder.name, t.founder.city)}{' '}
+          {f.built(t.founder.name)}{' '}
           <a href="https://deltasense.net" className="underline underline-offset-2 hover:text-ink">DeltaSense</a>. {f.notAffiliated}
           <br />
           {f.modelA}{' '}
